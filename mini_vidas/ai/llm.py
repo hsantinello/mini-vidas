@@ -103,7 +103,7 @@ class LLMClient:
             args += ["--json-schema", json.dumps(schema, ensure_ascii=False)]
         env = dict(os.environ)
         if thinking_for(model):
-            env["MAX_THINKING_TOKENS"] = "0"
+            env["MAX_THINKING_TOKENS"] = "0"   # o Claude Code 2.1.340 ignora para o Haiku 5.5; --effort low mantém curto
         try:
             proc = subprocess.run(args, input=user, capture_output=True, text=True, encoding="utf-8",
                                   cwd=self._cwd, env=env, timeout=300)

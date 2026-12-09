@@ -74,7 +74,7 @@ Opções úteis de `run`: `--seed` (repetir/variar a simulação), `--featured` 
 - **Orçamento:** existem teto de gasto, teto de chamadas por dia e cota por pessoa. Quando o teto é atingido,
   a simulação continua só com regras.
 
-Para gastar menos: o Haiku responde sem "raciocínio" (que seria cobrado como saída); as instruções e a situação
+Para gastar menos: pela API, o Haiku responde sem "raciocínio" (que seria cobrado como saída; pelo Claude Code ele fica no esforço mínimo); as instruções e a situação
 da cidade do dia formam um bloco igual para todos os habitantes, lido do cache a 10% do preço; e a IA só é chamada
 em momentos que importam (não em dias comuns, que o diário mensal já cobre).
 
