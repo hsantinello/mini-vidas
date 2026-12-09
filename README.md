@@ -10,7 +10,7 @@ nascimentos e mortes.
 Precisa de Python 3.11 ou mais novo.
 
 ```powershell
-git clone <endereço deste repositório>
+git clone https://github.com/hsantinello/mini-vidas.git
 cd mini-vidas
 pip install -r requirements.txt
 ```
