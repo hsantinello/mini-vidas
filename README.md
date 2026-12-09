@@ -22,8 +22,11 @@ diários e crônicas. Ela pode ser acessada de dois jeitos, sempre com a **sua p
 
 1. **Pelo Claude Code (padrão):** usa o login e o plano Claude de quem está rodando (Pro ou Max), sem chave e sem
    pagar por chamada; o uso sai da cota do seu plano. Instale o Claude Code (https://claude.com/claude-code), rode
-   `claude` uma vez no terminal e entre com `/login`. Quando o plano bate o limite de uso, a simulação continua só
-   com regras.
+   `claude` uma vez no terminal e entre com `/login` (confira com `claude auth status`). Quando o plano bate o
+   limite de uso, a simulação continua só com regras. É mais lento que a API: cada chamada abre o Claude Code
+   (50 habitantes por 6 meses levam uns 12 minutos, ~110 chamadas). A simulação pede os modelos pelos apelidos
+   `haiku` e `sonnet`, que apontam para o mais novo que o seu Claude Code conhece; mantenha-o atualizado com
+   `claude update`.
 2. **Pela API da Anthropic:** paga por uso. Crie uma chave em console.anthropic.com, copie `.env.example` para
    `.env`, preencha `ANTHROPIC_API_KEY` e rode com `--ia api` (use `--budget` para limitar o gasto).
 

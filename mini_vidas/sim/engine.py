@@ -708,7 +708,8 @@ class World:
                 self._month_end(self.day - DAYS_PER_MONTH, self.day)
                 self.progress(f"{self.city.clock.label(self.day - 1)} | pop {len(self.active_people())} | "
                               f"crise {self.crisis_level():.2f} | {time.time() - t0:.0f}s"
-                              + (f" | IA US${self.brain.spent:.3f}" if self.brain else "")
+                              + (("" if self.brain.llm.backend == "claude-code" and not self.cfg.dry_run else f" | IA US${self.brain.spent:.3f}")
+                                 + f" | {self.brain.calls} chamadas" if self.brain else "")
                               + (f" | Jev US${self.daily.spent:.3f}" if self.daily else ""))
         if not self.city.clock.is_month_start:
             self._month_end(self.day - self.city.clock.day_of_month + 1, self.day)

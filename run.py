@@ -83,8 +83,10 @@ def run_sim(cfg: SimConfig, a: argparse.Namespace, daily_model: str, tag: str = 
                   f"~{llm.est_output_tokens / 1e6:.2f}M de saída | ~US${llm.spent:.2f} "
                   f"(sem desconto de cache; o raciocínio do modelo pode somar algo a mais)")
         else:
+            cost = (f"pelo plano do Claude Code (pela API custaria ~US${brain.spent:.2f})" if llm.backend == "claude-code"
+                    else f"US${brain.spent:.3f} gastos")
             print(f"Claude: {brain.calls} chamadas, {brain.decisions} decisões, {brain.diaries} diários, "
-                  f"US${brain.spent:.3f} gastos, {llm.failures} falhas")
+                  f"{cost}, {llm.failures} falhas")
     if daily:
         if cfg.dry_run:
             print(f"ESTIMATIVA Jev: {daily.calls} chamadas | ~{daily.input_tokens / 1e6:.2f}M tokens de entrada | "
