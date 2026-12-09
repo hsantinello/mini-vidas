@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MINI VIDAS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#262b36; --text:#e6e8ee; --muted:#8b93a7; --accent:#f2b84b;
+          --bad:#e5604d; --good:#5cc08a; --blue:#5b9cf2; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); display:flex; height:100vh; }
+  aside { width:290px; border-right:1px solid var(--line); overflow:auto; padding:18px 14px; flex-shrink:0; }
+  aside h1 { font-size:20px; letter-spacing:.08em; margin:0 0 4px; color:var(--accent); }
+  aside p.sub { color:var(--muted); font-size:12px; margin:0 0 18px; }
+  .run { padding:10px; border:1px solid var(--line); border-radius:8px; margin-bottom:8px; cursor:pointer; font-size:13px; }
+  .run:hover, .run.sel { border-color:var(--accent); background:#1d2029; }
+  .run b { display:block; margin-bottom:3px; }
+  .run small { color:var(--muted); }
+  .run { position:relative; }
+  .run .when { color:var(--text); font-size:12px; margin-bottom:5px; opacity:.85; }
+  .run .del { position:absolute; top:6px; right:6px; background:none; border:none; cursor:pointer; opacity:0; font-size:13px; }
+  .run:hover .del { opacity:.6; } .run .del:hover { opacity:1; }
+  .badge { display:inline-block; font-size:10.5px; padding:1px 7px; border-radius:9px; margin:0 4px 5px 0; }
+  .badge.rules { background:#262b36; color:#c9cfdc; } .badge.ai { background:#3a2d14; color:#f2b84b; }
+  .badge.jev { background:#173040; color:#7cc7f2; } .badge.dry { background:#2b2433; color:#c4a8e8; }
+  .badge.run { background:#1f3a2c; color:#a5e6c2; }
+  .sect { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:14px 0 8px; }
+  .badge.lot { background:#3a2d14; color:#f2b84b; }
+  .run.lote { border-color:#3a3220; }
+  .btn { background:var(--accent); color:#1a1408; border:none; padding:9px 14px; border-radius:6px; cursor:pointer; font-weight:600; }
+  .pbar { display:inline-block; width:90px; height:7px; background:#262b36; border-radius:4px; vertical-align:middle; overflow:hidden; }
+  .pbar i { display:block; height:100%; }
+  details.card table { font-size:12px; }
+  .runbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12px; color:var(--muted); }
+  .runbar button { background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:6px; cursor:pointer; padding:2px 8px; }
+  main { flex:1; overflow:auto; padding:22px 28px; }
+  nav { display:flex; gap:6px; margin-bottom:18px; }
+  nav button { background:var(--panel); color:var(--text); border:1px solid var(--line); padding:8px 14px; border-radius:6px; cursor:pointer; font-size:14px; }
+  nav button.on { border-color:var(--accent); color:var(--accent); }
+  h2 { margin:0 0 4px; font-size:24px; }
+  .desc { color:var(--muted); max-width:900px; margin-bottom:18px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:20px; }
+  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .kpi span { color:var(--muted); font-size:12px; display:block; }
+  .kpi b { font-size:24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h3 { margin:0 0 10px; font-size:14px; color:var(--muted); font-weight:600; }
+  canvas { max-height:260px; }
+  .ev { padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; display:flex; gap:12px; }
+  .ev .d { color:var(--muted); width:120px; flex-shrink:0; font-size:12px; padding-top:2px; }
+  .tag { font-size:11px; padding:2px 7px; border-radius:10px; background:#262b36; margin-right:6px; }
+  .tag.morte,.tag.assalto { background:#4a2320; color:#ffb4a8; } .tag.roubo,.tag.saque { background:#3d3220; color:#f6d38f; }
+  .tag.nascimento,.tag.casamento,.tag.ajuda { background:#1f3a2c; color:#a5e6c2; } .tag.cenário { background:#20304a; color:#a9cbff; }
+  .tag.grupo { background:#33254a; color:#d3b8ff; }
+  .report { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:18px 22px; margin-bottom:14px; line-height:1.55; max-width:960px; }
+  .report h1 { font-size:20px; color:var(--accent); margin-top:0; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; cursor:pointer; }
+  tr.p { cursor:pointer; } tr.p:hover { background:#1d2029; }
+  .dead { color:var(--bad); } .gone { color:var(--blue); } .star { color:var(--accent); }
+  input[type=search], select { background:var(--panel); border:1px solid var(--line); color:var(--text); padding:7px 10px; border-radius:6px; }
+  .toolbar { display:flex; gap:8px; margin-bottom:12px; align-items:center; flex-wrap:wrap; }
+  #drawer { position:fixed; right:0; top:0; bottom:0; width:min(640px,95vw); background:#12151b; border-left:1px solid var(--line);
+            overflow:auto; padding:22px; transform:translateX(100%); transition:transform .2s; z-index:5; }
+  #drawer.open { transform:none; }
+  #drawer .close { float:right; cursor:pointer; color:var(--muted); font-size:22px; }
+  .bars div { display:flex; align-items:center; gap:8px; font-size:12px; margin:3px 0; }
+  .bars i { display:block; height:7px; border-radius:4px; background:var(--accent); }
+  .bars .lbl { width:120px; color:var(--muted); }
+  .diary { background:var(--panel); border-left:3px solid var(--accent); padding:10px 12px; margin:8px 0; font-size:14px; line-height:1.5; }
+  .diary.pensamento { border-color:var(--blue); font-style:italic; } .diary.fala { border-color:var(--good); }
+  .diary small { color:var(--muted); display:block; margin-bottom:3px; font-style:normal; }
+  .empty { color:var(--muted); padding:40px; text-align:center; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>MINI VIDAS</h1>
+  <p class="sub">Cidades simuladas com habitantes de IA</p>
+  <div id="runs"></div>
+</aside>
+<main>
+  <div id="content"><div class="empty">Escolha uma simulação à esquerda.<br><br>Para criar uma: <code>python run.py run --scenario no_electricity --pop 100 --years 2 --no-llm</code></div></div>
+</main>
+<div id="drawer"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const MONTHS = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+const dlabel = d => `Ano ${Math.floor(d/360)+1}, ${String(d%30+1).padStart(2,"0")}/${MONTHS[Math.floor((d%360)/30)]}`;
+const mlabel = d => `A${Math.floor(d/360)+1} ${MONTHS[Math.floor((d%360)/30)]}`;
+const pct = x => (x*100).toFixed(0) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let RUN = null, SUM = null, TAB = "overview", charts = [];
+
+async function api(p) { const r = await fetch(p); if (!r.ok) throw new Error(await r.text()); return r.json(); }
+
+let SHOW_DRY = false;
+async function loadRuns() {
+  const [all, lotes] = await Promise.all([api("/api/runs"), api("/api/batches")]);
+  const runs = all.filter(r => SHOW_DRY || !r.dry_run || r.id === RUN);
+  const hidden = all.length - runs.length;
+  const badge = r => {
+    const b = [];
+    if (r.dry_run) b.push(`<span class="badge dry">estimativa de custo</span>`);
+    else {
+      b.push(r.uses_claude ? `<span class="badge ai">Claude</span>` : `<span class="badge rules">só regras</span>`);
+      if (r.daily_model === "jev") b.push(`<span class="badge jev">Jev</span>`);
+    }
+    if (!r.finished) b.push(`<span class="badge run">em andamento</span>`);
+    return b.join("");
+  };
+  $("#runs").innerHTML = `
+    <div class="runbar">
+      <label><input type="checkbox" id="showdry" ${SHOW_DRY ? "checked" : ""}> mostrar estimativas de custo</label>
+      <button id="refresh" title="Atualizar lista">⟳</button>
+    </div>` +
+    (lotes.length ? `<div class="sect">Lotes (várias rodadas)</div>` + lotes.map(b => `
+    <div class="run lote ${b.id===BATCH_ID?'sel':''}" data-batch="${esc(b.id)}">
+      <button class="del" data-del="${esc(b.id)}" title="Apagar este lote">🗑</button>
+      <b>${esc(b.titles[b.scenario])}${b.vs ? ` <span style="color:var(--muted);font-weight:400">× ${esc(b.titles[b.vs])}</span>` : ""}</b>
+      <div class="when">${esc(b.created)}</div>
+      <div><span class="badge lot">${b.runs} rodadas</span></div>
+      <small>${b.population} hab. · ${b.years} ano(s) · sementes ${b.seed0}–${b.seed0 + b.runs - 1}</small>
+    </div>`).join("") + `<div class="sect">Simulações individuais</div>` : "") +
+    (runs.length ? runs.map(r => `
+    <div class="run ${r.id===RUN?'sel':''}" data-id="${esc(r.id)}">
+      <button class="del" data-del="${esc(r.id)}" title="Apagar esta simulação">🗑</button>
+      <b>${esc(r.title)}</b>
+      <div class="when">${esc(r.created)}${r.seed != null ? ` · semente ${r.seed}` : ""}</div>
+      <div>${badge(r)}</div>
+      <small>${r.population} hab. · ${r.years} ano(s) · ${r.alive ?? "?"} vivos · ${r.dead ?? "?"} mortos</small>
+    </div>`).join("") : `<p class="sub">Nenhuma simulação ainda.</p>`) +
+    (hidden ? `<p class="sub">${hidden} estimativa(s) de custo escondida(s).</p>` : "");
+  $("#showdry").onchange = e => { SHOW_DRY = e.target.checked; loadRuns(); };
+  $("#refresh").onclick = loadRuns;
+  document.querySelectorAll(".run").forEach(el => el.onclick = () => el.dataset.batch ? openBatch(el.dataset.batch) : openRun(el.dataset.id));
+  document.querySelectorAll(".del").forEach(btn => btn.onclick = async ev => {
+    ev.stopPropagation();
+    const id = btn.dataset.del;
+    if (!confirm(`Apagar a simulação ${id}?
+Isso remove a pasta runs/${id} e não pode ser desfeito.`)) return;
+    const r = await fetch(`/api/runs/${encodeURIComponent(id)}`, {method: "DELETE"});
+    if (!r.ok) { alert("Não foi possível apagar: " + (await r.text())); return; }
+    if (id === RUN || id === BATCH_ID) { RUN = null; SUM = null; BATCH_ID = null; $("#content").innerHTML = `<div class="empty">Apagado.</div>`; }
+    loadRuns();
+  });
+}
+
+async function openRun(id) {
+  RUN = id; BATCH_ID = null; await loadRuns();
+  SUM = await api(`/api/runs/${id}/summary`);
+  render();
+}
+
+let BATCH_ID = null;
+async function openBatch(id) {
+  BATCH_ID = id; RUN = null; await loadRuns();
+  const B = await api(`/api/batches/${id}`);
+  charts.forEach(c => c.destroy()); charts = [];
+  const m = B.meta, names = Object.keys(B.groups), T = m.titles;
+  const COLORS = ["#f2b84b", "#5b9cf2"];
+  const OUT = {pop_final:"População final", deaths:"Mortes", births:"Nascimentos", migrated:"Foram embora",
+    thefts:"Roubos", assaults:"Assaltos", murders:"Assassinatos", lootings:"Saques ao mercado", help:"Atos de ajuda",
+    groups:"Grupos criados", gangs:"Gangues criadas", worst_month_crimes:"Crimes no pior mês",
+    hunger_avg:"Fome média (%)", mood_final:"Humor final (%)", morality_min:"Menor moral média (%)",
+    orphans_taken_in:"Crianças acolhidas", aid_baskets:"Cestas básicas de emergência",
+    contagions:"Pessoas infectadas por contágio", raw_days:"Dias-casa comendo cru", wood_final:"Mata restante no fim (%)",
+    projects:"Obras comunitárias concluídas", council_month:"Mês em que surgiu o conselho", arrivals:"Pessoas que chegaram de fora"};
+  Object.keys(OUT).forEach(k => { if (!(k in B.groups[names[0]].outcomes)) delete OUT[k]; });  // lotes antigos
+  const rng = (o, p) => { const f = x => p ? x.toFixed(0)+"%" : x.toFixed(0); return `<b>${f(o.p50)}</b> <span style="color:var(--muted)">(${f(o.p10)}–${f(o.p90)})</span>`; };
+  const head = `<h2>${esc(T[m.scenario])}${m.vs ? ` <span style="color:var(--muted);font-weight:400">× ${esc(T[m.vs])}</span>` : ""}</h2>
+    <div class="desc"><b>${m.runs} rodadas</b> por cenário (sementes ${m.seed0}–${m.seed0+m.runs-1}), ${m.population} habitantes, ${m.years} ano(s).
+    Os números mostram a <b>mediana</b> e, entre parênteses, a faixa onde caíram <b>8 em cada 10 rodadas</b>.
+    Nos gráficos, a linha é a mediana e a área colorida é essa faixa.</div>
+    ${m.representative ? `<button class="btn" onclick="openRun('${esc(m.representative)}')">Abrir a rodada representativa (diários, relatórios, pessoas) →</button><br><br>` : ""}`;
+  const tbl = `<div class="card"><h3>Resultados</h3><table><thead><tr><th>Indicador</th>${names.map(n=>`<th style="color:${COLORS[names.indexOf(n)]}">${esc(T[n])}</th>`).join("")}</tr></thead><tbody>
+    ${Object.entries(OUT).map(([k,l]) => `<tr><td>${l}</td>${names.map(n => `<td>${rng(B.groups[n].outcomes[k], l.includes("%"))}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>`;
+  const probs = Object.keys(B.groups[names[0]].probabilities);
+  const ptbl = `<div class="card"><h3>Com que frequência aconteceu (% das rodadas)</h3><table><thead><tr><th>Evento</th>${names.map(n=>`<th style="color:${COLORS[names.indexOf(n)]}">${esc(T[n])}</th>`).join("")}</tr></thead><tbody>
+    ${probs.map(p => `<tr><td>${esc(p)}</td>${names.map(n => { const v = B.groups[n].probabilities[p]; return `<td><span class="pbar"><i style="width:${v*100}%;background:${COLORS[names.indexOf(n)]}"></i></span> ${(v*100).toFixed(0)}%</td>`; }).join("")}</tr>`).join("")}
+    </tbody></table></div>`;
+  $("#content").innerHTML = head + `<div class="grid">${tbl}${ptbl}</div><br>
+    <div class="grid">
+      <div class="card"><h3>População viva na cidade</h3><canvas id="b1"></canvas></div>
+      <div class="card"><h3>Mortes acumuladas</h3><canvas id="b2"></canvas></div>
+      <div class="card"><h3>Crimes por mês</h3><canvas id="b3"></canvas></div>
+      <div class="card"><h3>Fome média</h3><canvas id="b4"></canvas></div>
+      <div class="card"><h3>Humor médio</h3><canvas id="b5"></canvas></div>
+      <div class="card"><h3>Moral média</h3><canvas id="b6"></canvas></div>
+      <div class="card"><h3>Nível de crise</h3><canvas id="b7"></canvas></div>
+      <div class="card"><h3>Grupos ativos</h3><canvas id="b8"></canvas></div>
+      <div class="card"><h3>Casas cozinhando com lenha</h3><canvas id="b9"></canvas></div>
+      <div class="card"><h3>Casas comendo cru</h3><canvas id="b10"></canvas></div>
+      <div class="card"><h3>Mata restante perto da cidade</h3><canvas id="b11"></canvas></div>
+      <div class="card"><h3>Pessoas doentes</h3><canvas id="b12"></canvas></div>
+      <div class="card"><h3>Obras comunitárias prontas</h3><canvas id="b13"></canvas></div>
+      <div class="card"><h3>Cidades com conselho ou milícia no poder</h3><canvas id="b14"></canvas></div>
+    </div><br>
+    <div class="report">${marked.parse(B.summary_md || "")}</div>
+    <details class="card"><summary style="cursor:pointer;color:var(--muted)">Ver cada rodada (${m.runs} × ${names.length})</summary>
+      ${names.map(n => `<h3 style="margin-top:14px">${esc(T[n])}</h3><table><thead><tr><th>Semente</th>${Object.values(OUT).map(l=>`<th>${l.replace(" (%)","")}</th>`).join("")}</tr></thead><tbody>
+      ${B.groups[n].per_seed.map(r => `<tr><td>${r.seed}${r.seed===m.representative_seed && n===m.scenario ? " ★" : ""}</td>${Object.keys(OUT).map(k=>`<td>${r[k]}</td>`).join("")}</tr>`).join("")}</tbody></table>`).join("")}
+    </details>`;
+  const band = (id, key, opts={}) => {
+    const src = opts.monthly ? "monthly" : "series";
+    if (!names.every(n => B.groups[n][src][key])) { $(id).closest(".card").remove(); return; }  // lote antigo
+    const len = Math.max(...names.map(n => B.groups[n][src][key].p50.length));
+    const step = opts.monthly ? 1 : Math.max(1, Math.floor(len / 240));
+    const idx = [...Array(len).keys()].filter(i => i % step === 0);
+    const labels = idx.map(i => opts.monthly ? mlabel(i*30) : mlabel(i));
+    const ds = [];
+    names.forEach((n, j) => {
+      const g = B.groups[n][src][key], c = COLORS[j];
+      const pick = arr => idx.map(i => arr[i] ?? arr[arr.length-1]);
+      ds.push({label:`${T[n]} p10`, data:pick(g.p10), borderColor:"transparent", pointRadius:0, fill:false});
+      ds.push({label:`${T[n]} p90`, data:pick(g.p90), borderColor:"transparent", backgroundColor:c+"33", pointRadius:0, fill:"-1"});
+      ds.push({label:T[n], data:pick(g.p50), borderColor:c, backgroundColor:c, pointRadius:0, borderWidth:2, tension:.25, fill:false});
+    });
+    const o = chartOpts({pct: opts.pct});
+    o.plugins.legend.labels.filter = it => !/ p(10|90)$/.test(it.text);
+    o.plugins.tooltip = {filter: it => !/ p(10|90)$/.test(it.dataset.label)};
+    charts.push(new Chart($(id), {type:"line", data:{labels, datasets:ds}, options:o}));
+  };
+  band("#b1", "population"); band("#b2", "dead_total"); band("#b3", "crimes", {monthly:true});
+  band("#b4", "hunger", {pct:true}); band("#b5", "mood", {pct:true}); band("#b6", "morality", {pct:true});
+  band("#b7", "crisis", {pct:true}); band("#b8", "groups");
+  band("#b9", "cook_wood", {pct:true}); band("#b10", "cook_raw", {pct:true}); band("#b11", "wood_left", {pct:true});
+  band("#b12", "sick"); band("#b13", "projects_done"); band("#b14", "council", {pct:true});
+}
+
+function nav() {
+  const tabs = [["overview","Visão geral"],["reports","Relatórios"],["timeline","Linha do tempo"],["people","Pessoas e diários"]];
+  return `<nav>${tabs.map(([k,l]) => `<button class="${TAB===k?'on':''}" onclick="TAB='${k}';render()">${l}</button>`).join("")}</nav>`;
+}
+
+function render() {
+  charts.forEach(c => c.destroy()); charts = [];
+  const m = SUM.meta;
+  const head = `<h2>${esc(m.scenario_title)}</h2><div class="desc">${esc(m.scenario_description)} — ${m.population} habitantes em ${esc(m.city)}, ${m.years} ano(s). ${esc(m.mode)}${m.llm_spent_usd ? ` · gasto com IA: US$${m.llm_spent_usd}` : ""}</div>`;
+  $("#content").innerHTML = head + nav() + `<div id="tab"></div>`;
+  ({overview, reports, timeline, people})[TAB]();
+}
+
+function overview() {
+  const d = SUM.daily, last = d[d.length-1] || {}, first = d[0] || {};
+  const ec = SUM.event_counts;
+  const births = d.reduce((a,x)=>a+x.births,0);
+  const k = (l,v) => `<div class="kpi"><span>${l}</span><b>${v}</b></div>`;
+  $("#tab").innerHTML = `<div class="kpis">
+    ${k("População", `${first.population} → ${last.population}`)}${k("Mortes", last.dead_total)}${k("Nascimentos", births)}
+    ${k("Foram embora", last.migrated)}${k("Roubos", ec["roubo"]||0)}${k("Assaltos", ec["assalto"]||0)}
+    ${k("Atos de ajuda", ec["ajuda"]||0)}${k("Grupos ativos", last.groups)}${k("Humor médio", pct(last.mood))}${k("Fome média", pct(last.hunger))}
+  </div>
+  <div class="grid">
+    <div class="card"><h3>População</h3><canvas id="c1"></canvas></div>
+    <div class="card"><h3>Corpo: fome, sede e saúde</h3><canvas id="c2"></canvas></div>
+    <div class="card"><h3>Mente: humor, estresse, esperança e moral</h3><canvas id="c3"></canvas></div>
+    <div class="card"><h3>Crimes e mortes por mês</h3><canvas id="c4"></canvas></div>
+    <div class="card"><h3>Economia: preço da comida e desemprego</h3><canvas id="c5"></canvas></div>
+    <div class="card"><h3>Sociedade: grupos, crise e desigualdade</h3><canvas id="c6"></canvas></div>
+    <div class="card"><h3>Causas de morte</h3><canvas id="c7"></canvas></div>
+    <div class="card"><h3>O que as pessoas fazem (último dia)</h3><canvas id="c8"></canvas></div>
+    <div class="card"><h3>Cozinha: como as casas cozinham e mata restante</h3><canvas id="c9"></canvas></div>
+    <div class="card"><h3>Doenças: doentes e novos contágios por dia</h3><canvas id="c10"></canvas></div>
+    <div class="card"><h3>Reconstrução: obras comunitárias prontas e conselho</h3><canvas id="c11"></canvas></div>
+  </div>`;
+  const step = Math.max(1, Math.floor(d.length/240));
+  const s = d.filter((_,i)=>i%step===0);
+  const labels = s.map(x => mlabel(x.day));
+  const line = (id, sets, opts={}) => charts.push(new Chart($(id), {type:"line", data:{labels, datasets:sets.map(([l,key,c,f]) => ({label:l, data:s.map(x=>f?f(x):x[key]), borderColor:c, backgroundColor:c, pointRadius:0, borderWidth:2, tension:.25, yAxisID: opts.y2 && opts.y2.includes(key) ? "y2":"y"}))}, options:chartOpts(opts)}));
+  line("#c1", [["Vivos na cidade","population","#f2b84b"],["Mortos (acum.)","dead_total","#e5604d"],["Foram embora (acum.)","migrated","#5b9cf2"]]);
+  line("#c2", [["Fome","hunger","#e5604d"],["Sede","thirst","#5b9cf2"],["Saúde","health","#5cc08a"]], {pct:true});
+  line("#c3", [["Humor","mood","#f2b84b"],["Estresse","stress","#e5604d"],["Esperança","hope","#5cc08a"],["Moral","morality","#b48cf2"]], {pct:true});
+  // mensal
+  const months = {};
+  d.forEach(x => { const m = Math.floor(x.day/30); months[m] ??= {crimes:0,deaths:0,births:0,murders:0}; months[m].crimes+=x.crimes; months[m].deaths+=x.deaths; months[m].births+=x.births; months[m].murders+=x.murders; });
+  const mk = Object.keys(months).map(Number);
+  charts.push(new Chart($("#c4"), {type:"bar", data:{labels:mk.map(m=>mlabel(m*30)), datasets:[
+    {label:"Roubos/assaltos", data:mk.map(m=>months[m].crimes), backgroundColor:"#f2b84b"},
+    {label:"Mortes", data:mk.map(m=>months[m].deaths), backgroundColor:"#e5604d"},
+    {label:"Assassinatos", data:mk.map(m=>months[m].murders), backgroundColor:"#8b1e14"},
+    {label:"Nascimentos", data:mk.map(m=>months[m].births), backgroundColor:"#5cc08a"}]}, options:chartOpts({})}));
+  line("#c5", [["Preço da comida (R$)","food_price","#f2b84b"],["Desemprego","unemployment","#e5604d"]], {y2:["unemployment"]});
+  if (first.cook_gas !== undefined) {
+    line("#c9", [["Com gás","cook_gas","#5b9cf2"],["Com lenha","cook_wood","#f2b84b"],["Comendo cru","cook_raw","#e5604d"],["Mata restante","wood_left","#5cc08a"]], {pct:true});
+    line("#c10", [["Doentes","sick","#e5604d"],["Novos contágios","infections","#b48cf2"]]);
+    if (first.projects_done !== undefined) line("#c11", [["Obras prontas","projects_done","#5cc08a"],["Conselho/milícia no poder","council","#f2b84b"]]);
+    else $("#c11").closest(".card").remove();
+  }
+  line("#c6", [["Grupos ativos","groups","#b48cf2"],["Crise","crisis","#e5604d"],["Desigualdade (Gini)","gini_money","#5b9cf2"]], {y2:["crisis","gini_money"]});
+  const dc = Object.entries(SUM.death_causes).sort((a,b)=>b[1]-a[1]);
+  charts.push(new Chart($("#c7"), {type:"bar", data:{labels:dc.map(x=>x[0]), datasets:[{label:"Mortes", data:dc.map(x=>x[1]), backgroundColor:"#e5604d"}]}, options:{...chartOpts({}), indexAxis:"y"}}));
+  const ac = Object.entries(last.actions||{}).sort((a,b)=>b[1]-a[1]);
+  charts.push(new Chart($("#c8"), {type:"bar", data:{labels:ac.map(x=>x[0].replace("_"," ")), datasets:[{label:"Pessoas", data:ac.map(x=>x[1]), backgroundColor:"#5b9cf2"}]}, options:{...chartOpts({}), indexAxis:"y"}}));
+}
+
+function chartOpts(o) {
+  const ax = {ticks:{color:"#8b93a7"}, grid:{color:"#232733"}};
+  const y = {...ax}; if (o.pct) { y.min=0; y.max=1; y.ticks = {...ax.ticks, callback:v=>pct(v)}; }
+  const scales = {x:{...ax, ticks:{...ax.ticks, maxTicksLimit:12}}, y};
+  if (o.y2) scales.y2 = {...ax, position:"right", min:0, max:1, grid:{drawOnChartArea:false}, ticks:{...ax.ticks, callback:v=>pct(v)}};
+  return {responsive:true, animation:false, interaction:{mode:"index", intersect:false}, plugins:{legend:{labels:{color:"#e6e8ee", boxWidth:12}}}, scales};
+}
+
+async function reports() {
+  const rs = await api(`/api/runs/${RUN}/reports`);
+  $("#tab").innerHTML = rs.length ? rs.slice().reverse().map(r => `<div class="report">${marked.parse(r.text)}<small style="color:var(--muted)">fonte: ${r.source === "ia" ? "narrador de IA" : "modelo automático"}</small></div>`).join("") : `<div class="empty">Sem relatórios.</div>`;
+}
+
+async function timeline() {
+  $("#tab").innerHTML = `<div class="toolbar">
+    <select id="imp"><option value="7">Só os mais graves</option><option value="5" selected>Importantes</option><option value="1">Tudo</option></select>
+    <select id="kind"><option value="">Todos os tipos</option>${Object.keys(SUM.event_counts).sort().map(k=>`<option>${esc(k)}</option>`).join("")}</select>
+  </div><div id="evs"></div>`;
+  const load = async () => {
+    const evs = await api(`/api/runs/${RUN}/events?min_importance=${$("#imp").value}&kind=${encodeURIComponent($("#kind").value)}&limit=600`);
+    $("#evs").innerHTML = evs.map(e => `<div class="ev"><span class="d">${dlabel(e.day)}</span><span><span class="tag ${esc(e.kind)}">${esc(e.kind)}</span>${esc(e.text)}</span></div>`).join("") || `<div class="empty">Nada aqui.</div>`;
+  };
+  $("#imp").onchange = load; $("#kind").onchange = load; load();
+}
+
+let PEOPLE = [], SORT = ["featured", -1];
+async function people() {
+  PEOPLE = await api(`/api/runs/${RUN}/people`);
+  $("#tab").innerHTML = `<div class="toolbar"><input type="search" id="q" placeholder="Buscar por nome, profissão, grupo...">
+    <select id="flt"><option value="">Todos</option><option value="alive">Vivos</option><option value="dead">Mortos</option><option value="left">Foram embora</option><option value="feat">Personagens com diário</option><option value="crime">Cometeram crimes</option></select></div>
+    <table><thead><tr>${[["name","Nome"],["age","Idade"],["profession","Profissão"],["status","Situação"],["group","Grupo"],["crimes","Crimes"],["wellbeing","Bem-estar"],["diary","Diário"]].map(([k,l])=>`<th data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="pl"></tbody></table>`;
+  $("#q").oninput = drawPeople; $("#flt").onchange = drawPeople;
+  document.querySelectorAll("th").forEach(th => th.onclick = () => { SORT = [th.dataset.k, SORT[0]===th.dataset.k ? -SORT[1] : 1]; drawPeople(); });
+  drawPeople();
+}
+function drawPeople() {
+  const q = $("#q").value.toLowerCase(), f = $("#flt").value;
+  let ps = PEOPLE.filter(p => (!q || `${p.name} ${p.profession} ${p.group||""}`.toLowerCase().includes(q)) &&
+    (!f || (f==="alive" && p.alive && !p.left) || (f==="dead" && !p.alive) || (f==="left" && p.left) || (f==="feat" && p.featured) || (f==="crime" && p.crimes>0)));
+  const [k, dir] = SORT;
+  ps.sort((a,b) => { const va = k==="status" ? (a.alive?(a.left?1:0):2) : k==="featured" ? (a.featured?1:0)*1000+a.diary : a[k]; const vb = k==="status" ? (b.alive?(b.left?1:0):2) : k==="featured" ? (b.featured?1:0)*1000+b.diary : b[k]; return (va>vb?1:va<vb?-1:0)*dir; });
+  $("#pl").innerHTML = ps.map(p => `<tr class="p" data-id="${p.id}"><td>${p.featured?'<span class="star">★</span> ':''}${esc(p.name)}</td><td>${p.age}</td><td>${esc(p.profession)}</td>
+    <td>${!p.alive ? `<span class="dead">morreu (${esc(p.cause)})</span>` : p.left ? `<span class="gone">foi embora</span>` : "vivo(a)"}</td>
+    <td>${esc(p.group||"-")}</td><td>${p.crimes||""}</td><td>${pct(p.wellbeing)}</td><td>${p.diary||""}</td></tr>`).join("");
+  document.querySelectorAll("tr.p").forEach(tr => tr.onclick = () => openPerson(tr.dataset.id));
+}
+
+async function openPerson(id) {
+  const p = await api(`/api/runs/${RUN}/people/${id}`);
+  const bar = (l,v,c) => `<div><span class="lbl">${l}</span><i style="width:${Math.max(2,v*220)}px;background:${c||'var(--accent)'}"></i>${pct(v)}</div>`;
+  const b = p.body, m = p.mind, n = p.needs, per = p.personality;
+  const status = !p.alive ? `<span class="dead">Morreu em ${dlabel(p.death_day)} — ${esc(p.death_cause)}</span>` : p.left_city ? `<span class="gone">Foi embora da cidade</span>` : "Vivo(a)";
+  const rels = Object.values(p.relations).slice(0,14).map(r => `<div class="ev"><span class="d">${esc(r.kind)}</span><span>${esc(r.name)} ${r.alive===false?'<span class="dead">(ausente)</span>':''} · afeto ${(r.affinity*100).toFixed(0)} · confiança ${pct(r.trust)}</span></div>`).join("");
+  $("#drawer").innerHTML = `<span class="close" onclick="$('#drawer').classList.remove('open')">×</span>
+    <h2>${esc(p.name)}</h2>
+    <div class="desc">${Math.floor(p.age)} anos · ${esc(p.profession)} · ${esc(p.education)} · ${esc(p.religion)}<br>${status}${p.group ? ` · grupo: <b>${esc(p.group.name)}</b> (${esc(p.group.kind)})` : ""}</div>
+    <div class="card"><h3>Personalidade</h3><div style="margin-bottom:8px">${esc(p.personality_text)}</div>
+      <div class="bars">${bar("Abertura",per.openness)}${bar("Disciplina",per.conscientiousness)}${bar("Extroversão",per.extraversion)}${bar("Amabilidade",per.agreeableness)}${bar("Neuroticismo",per.neuroticism)}${bar("Empatia",per.empathy)}${bar("Ganância",per.greed)}${bar("Coragem",per.courage)}${bar("Liderança",per.leadership)}${bar("Fé",per.faith)}</div></div><br>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h3>Corpo</h3><div class="bars">${bar("Saúde",b.health,"#5cc08a")}${bar("Fome",b.hunger,"#e5604d")}${bar("Sede",b.thirst,"#5b9cf2")}${bar("Energia",b.energy)}</div>
+        <small>${b.illness ? "Doença: "+esc(b.illness) : ""} ${b.chronic.length ? "Crônicas: "+esc(b.chronic.join(", ")) : ""}</small></div>
+      <div class="card"><h3>Mente</h3><div class="bars">${bar("Humor",m.mood)}${bar("Estresse",m.stress,"#e5604d")}${bar("Esperança",m.hope,"#5cc08a")}${bar("Trauma",m.trauma,"#e5604d")}${bar("Moral",m.morality,"#b48cf2")}</div></div>
+    </div><br>
+    <div class="card"><h3>Objetivos e crenças</h3>${(p.goals||[]).map(g=>`<div>🎯 ${esc(g)}</div>`).join("")}${(m.beliefs||[]).map(g=>`<div>💭 ${esc(g)}</div>`).join("") || ""}</div><br>
+    <div class="card"><h3>Diário, pensamentos e falas</h3>${p.diary.length ? p.diary.slice().reverse().map(d => `<div class="diary ${esc(d.kind)}"><small>${dlabel(d.day)} · ${esc(d.kind)}${d.source==="ia"?" · IA":""}</small>${esc(d.text)}</div>`).join("") : '<div class="empty" style="padding:10px">Sem registros (rode com IA ou marque como personagem).</div>'}</div><br>
+    <div class="card"><h3>Memórias</h3>${p.memories.slice().reverse().map(x => `<div class="ev"><span class="d">${dlabel(x.day)}</span><span>${"●".repeat(Math.ceil(x.importance/3))} ${esc(x.text)}</span></div>`).join("")}</div><br>
+    <div class="card"><h3>Relações</h3>${rels}</div><br>
+    <div class="card"><h3>Eventos envolvendo esta pessoa</h3>${p.events.slice().reverse().map(e => `<div class="ev"><span class="d">${dlabel(e.day)}</span><span><span class="tag ${esc(e.kind)}">${esc(e.kind)}</span>${esc(e.text)}</span></div>`).join("") || "-"}</div>`;
+  $("#drawer").classList.add("open");
+}
+
+loadRuns();
+</script>
+</body>
+</html>

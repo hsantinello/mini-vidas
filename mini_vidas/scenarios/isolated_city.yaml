@@ -1,0 +1,30 @@
+# Exemplo de cenário declarativo (sem programar).
+# Campos de "rules": electricity, running_water, government, market_open, imports, farm_productivity,
+# factory_productivity, food_spoilage, hospital_efficiency, police_strength, disease_rate, night_danger,
+# birth_rate, price_level, water_scarcity  (+ market_food_multiplier, medicine_multiplier, generators_fail)
+# "when" aceita: 30 | "mes 3" | "ano 2" | "ano 2 mes 6"
+name: isolated_city
+title: Cidade isolada do mundo
+description: >
+  Uma barreira misteriosa isola a cidade. Nada entra, nada sai. A energia e a água funcionam,
+  mas toda comida e remédio precisam ser produzidos ali mesmo.
+announcement: "Uma barreira invisível cercou a cidade. Ninguém consegue entrar nem sair."
+rules:
+  imports: 0.0
+timeline:
+  - when: "mes 2"
+    event: "Os estoques do mercado estão acabando e o prefeito decretou racionamento."
+    rules:
+      price_level: 2.0
+  - when: "mes 6"
+    event: "A prefeitura distribuiu sementes e convocou todos a plantar."
+    rules:
+      farm_productivity: 1.3
+  - when: "ano 2"
+    event: "Uma epidemia de gripe se espalha pela cidade."
+    rules:
+      disease_rate: 3.0
+  - when: "ano 2 mes 4"
+    event: "A epidemia perdeu força."
+    rules:
+      disease_rate: 1.0

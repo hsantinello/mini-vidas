@@ -1,0 +1,18 @@
+name: no_government
+title: Cidade sem governo
+description: >
+  O governo e a polícia deixam de existir de um dia para o outro. Energia, água e comércio continuam,
+  mas ninguém mais impõe regras.
+announcement: "A prefeitura e a polícia foram dissolvidas. Não há mais leis sendo aplicadas."
+rules:
+  government: false
+  police_strength: 0.0
+timeline:
+  - when: "mes 3"
+    event: "Comerciantes começaram a contratar seguranças armados."
+    rules:
+      price_level: 1.5
+  - when: "mes 8"
+    event: "Os fornecedores de fora passaram a evitar a cidade por medo da violência."
+    rules:
+      imports: 0.4

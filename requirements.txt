@@ -1,0 +1,6 @@
+anthropic>=0.105
+pydantic>=2
+pyyaml
+fastapi
+uvicorn
+pytest
